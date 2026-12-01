@@ -32,7 +32,7 @@ Rien d'autre que ceci (comparer avec `git diff 8aa0fc7 reduite`) :
 Seulement par la CI de GitHub : `.github/workflows/reduite.yml`, lancé à la main (Actions, « reduite », Run workflow) ou à chaque push sur `reduite`. Trois jobs :
 
 - **web (simd)** et **web (nosimd)**, sur `ubuntu-22.04` : Emscripten 3.1.27 installé par PawPaw, `make HAVE_LIBLO=false NOOPT=true CIBUILD=true NOSIMD=… native`, puis `CardinalNative.{js,wasm,data,html}` (nosimd : `CardinalNative-nosimd.*`) et leurs `.br` (brotli 11) ;
-- **Mac universel**, sur `macos-14` avec Xcode 16.4 : `make NOOPT=true CIBUILD=true native` pour Apple Silicon et Intel à la fois (PawPaw n'a pas de cible Apple Silicon seule), puis `CardinalNative.app` rendue autonome (ressources copiées dans `Contents/Resources`), signée ad hoc et zippée.
+- **Mac universel**, sur `macos-15` avec Xcode 16.4 (`macos-14`, celui de l'amont, est refusé pour ce dépôt depuis le 1er déc. 2026) : `make NOOPT=true CIBUILD=true native` pour Apple Silicon et Intel à la fois (PawPaw n'a pas de cible Apple Silicon seule), puis `CardinalNative.app` rendue autonome (ressources copiées dans `Contents/Resources`), signée ad hoc et zippée.
 
 Chaque job construit ses dépendances puis Cardinal dans le même passage : le cache de `~/PawPawBuilds` est enregistré dès que les dépendances sont prêtes, mais n'est jamais une condition. Chaque artefact (gardé 30 jours) contient :
 
