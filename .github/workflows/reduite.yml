@@ -17,6 +17,9 @@ on:
         type: string
   push:
     branches: [reduite]
+    # La documentation seule ne relance pas trois constructions.
+    paths-ignore:
+      - "reduite/**/*.md"
 
 permissions:
   contents: read

@@ -29,10 +29,10 @@ Rien d'autre que ceci (comparer avec `git diff 8aa0fc7 reduite`) :
 
 ## La construire
 
-Seulement par la CI de GitHub : `.github/workflows/reduite.yml`, lancé à la main (Actions, « reduite », Run workflow) ou à chaque push sur `reduite`. Trois jobs :
+Seulement par la CI de GitHub : `.github/workflows/reduite.yml`, lancé à la main (Actions, « reduite », Run workflow, avec `cibles` = `web`, `mac` ou `web,mac`) ou à chaque push sur `reduite` qui ne touche pas que des `.md` de `reduite/`. Trois jobs :
 
 - **web (simd)** et **web (nosimd)**, sur `ubuntu-22.04` : Emscripten 3.1.27 installé par PawPaw, `make HAVE_LIBLO=false NOOPT=true CIBUILD=true NOSIMD=… native`, puis `CardinalNative.{js,wasm,data,html}` (nosimd : `CardinalNative-nosimd.*`) et leurs `.br` (brotli 11) ;
-- **Mac universel**, sur `macos-15-intel` avec Xcode 16.4 (le 1er déc. 2026, `macos-14`, celui de l'amont, est refusé pour ce dépôt, et `macos-15` sur Apple Silicon n'a jamais été attribué faute de capacité) : `make NOOPT=true CIBUILD=true native` pour Apple Silicon et Intel à la fois (PawPaw n'a pas de cible Apple Silicon seule), puis `CardinalNative.app` rendue autonome (ressources copiées dans `Contents/Resources`), signée ad hoc et zippée.
+- **Mac universel**, sur `macos-15-intel` avec Xcode 16.4 (le 1er déc. 2026, `macos-14`, celui de l'amont, est refusé pour ce dépôt, et `macos-15` sur Apple Silicon n'a jamais été attribué faute de capacité) : `make NOOPT=true CIBUILD=true native` pour Apple Silicon et Intel à la fois (PawPaw n'a pas de cible Apple Silicon seule), puis `CardinalNative.app` rendue autonome (ressources copiées dans `Contents/Resources`), signée ad hoc et zippée. Les images `macos-15` n'ont plus `shasum5.30`, que `deps/Makefile` appelle en CI pour vérifier les archives de Rack : le workflow pose un lien `shasum5.30` vers `shasum`, sans toucher à Cardinal.
 
 Chaque job construit ses dépendances puis Cardinal dans le même passage : le cache de `~/PawPawBuilds` est enregistré dès que les dépendances sont prêtes, mais n'est jamais une condition. Chaque artefact (gardé 30 jours) contient :
 
