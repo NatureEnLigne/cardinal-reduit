@@ -1,0 +1,56 @@
+Fundamental 2.6.4 dans Cardinal : les dialogues de fichiers de Wavetable.hpp
+(WT VCO, WT LFO) passent par async_dialog_filebrowser, comme le fork 2.1.0
+de Cardinal (CardinalModules/Fundamental, Wavetable.hpp). osdialog est vide
+dans Cardinal (src/custom/osdialog.cpp), et OSDIALOG_OPEN, OSDIALOG_SAVE
+n'y existent pas : sans ce correctif, WTVCO.cpp et WTLFO.cpp ne compilent pas.
+Hors de Cardinal (USING_CARDINAL_NOT_RACK non défini), le code d'origine.
+Appliqué par reduite/preparer.sh, sur VCVRack/Fundamental e0ade9a (v2.6.4).
+
+diff --git a/src/Wavetable.hpp b/src/Wavetable.hpp
+index 4c09aa4df444..c1360bd04ffd 100644
+--- a/src/Wavetable.hpp
++++ b/src/Wavetable.hpp
+@@ -237,10 +237,21 @@ struct Wavetable {
+ 	}
+ 
+ 	void loadDialog() {
++#ifdef USING_CARDINAL_NOT_RACK
++		async_dialog_filebrowser(false, nullptr, wavetableDir.empty() ? NULL : wavetableDir.c_str(),
++		                         "Load wavetable", [this](char* pathC) {
++			loadPathSelected(pathC);
++		});
++#else
+ 		osdialog_filters* filters = osdialog_filters_parse(WAVETABLE_LOAD_FILTERS);
+ 		DEFER({osdialog_filters_free(filters);});
+ 
+ 		char* pathC = osdialog_file(OSDIALOG_OPEN, wavetableDir.empty() ? NULL : wavetableDir.c_str(), NULL, filters);
++		loadPathSelected(pathC);
++#endif
++	}
++
++	void loadPathSelected(char* pathC) {
+ 		if (!pathC) {
+ 			// Fail silently
+ 			return;
+@@ -277,10 +288,21 @@ struct Wavetable {
+ 	}
+ 
+ 	void saveDialog() const {
++#ifdef USING_CARDINAL_NOT_RACK
++		async_dialog_filebrowser(true, "wavetable.wav", wavetableDir.empty() ? NULL : wavetableDir.c_str(),
++		                         "Save wavetable", [this](char* pathC) {
++			savePathSelected(pathC);
++		});
++#else
+ 		osdialog_filters* filters = osdialog_filters_parse(WAVETABLE_SAVE_FILTERS);
+ 		DEFER({osdialog_filters_free(filters);});
+ 
+ 		char* pathC = osdialog_file(OSDIALOG_SAVE, wavetableDir.empty() ? NULL : wavetableDir.c_str(), filename.c_str(), filters);
++		savePathSelected(pathC);
++#endif
++	}
++
++	void savePathSelected(char* pathC) const {
+ 		if (!pathC) {
+ 			// Cancel silently
+ 			return;

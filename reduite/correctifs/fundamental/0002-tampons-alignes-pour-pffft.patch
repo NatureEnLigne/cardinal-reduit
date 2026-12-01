@@ -1,0 +1,44 @@
+Fundamental 2.6.4 dans Cardinal : tampons alignés pour pffft dans
+Wavetable::interpolate, comme le commit 634350a du fork 2.1.0 de Cardinal
+(« Align buffers given to pffft »). new float[] ne garantit pas
+l'alignement que pffft exige (16 octets) ; pffft_aligned_malloc le garantit.
+Les tampons d'entrée sont remis à zéro comme le faisait new float[]().
+Appliqué par reduite/preparer.sh après 0001, sur VCVRack/Fundamental e0ade9a.
+
+diff --git a/src/Wavetable.hpp b/src/Wavetable.hpp
+index c1360bd04ffd..7c09b84a494d 100644
+--- a/src/Wavetable.hpp
++++ b/src/Wavetable.hpp
+@@ -116,13 +116,16 @@ struct Wavetable {
+ 		interpolatedSamples.clear();
+ 		interpolatedSamples.resize(octaves * samples.size() * quality);
+ 
+-		float* in = new float[waveLen];
+-		float* inF = new float[2 * waveLen];
++		float* in = (float*) pffft_aligned_malloc(sizeof(float) * waveLen);
++		float* inF = (float*) pffft_aligned_malloc(sizeof(float) * 2 * waveLen);
+ 		dsp::RealFFT inFFT(waveLen);
+ 
+-		float* outF = new float[2 * waveLen * quality]();
++		float* outF = (float*) pffft_aligned_malloc(sizeof(float) * 2 * waveLen * quality);
+ 		dsp::RealFFT outFFT(waveLen * quality);
+ 
++		std::memset(inF, 0, sizeof(float) * 2 * waveLen);
++		std::memset(outF, 0, sizeof(float) * 2 * waveLen * quality);
++
+ 		for (size_t i = 0; i < waveCount; i++) {
+ 			// Compute FFT of wave
+ 			for (size_t j = 0; j < waveLen; j++) {
+@@ -141,9 +144,9 @@ struct Wavetable {
+ 			}
+ 		}
+ 
+-		delete[] in;
+-		delete[] inF;
+-		delete[] outF;
++		pffft_aligned_free(in);
++		pffft_aligned_free(inF);
++		pffft_aligned_free(outF);
+ 	}
+ 
+ 	json_t* toJson() const {
