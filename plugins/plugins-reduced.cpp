@@ -4,7 +4,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Liste réduite des plugins, sur le modèle de plugins.cpp et plugins-mini.cpp :
- * le plugin Cardinal (sans les modules qui tirent Carla, aubio ou RTNeural),
+ * le plugin Cardinal (sans les modules qui tirent Carla, aubio ou RTNeural, ni
+ * Blank, qui dessine Miku.png),
  * Fundamental 2.6.4 (VCVRack/Fundamental, ses 39 modèles), AudibleInstruments
  * et ValleyAudio. Chaque module d'un manifeste qui n'est pas construit est
  * retiré par removeModule : sans cela, ~StaticPluginLoader lève une exception
@@ -161,7 +162,6 @@ static void initStatic__Cardinal()
     const StaticPluginLoader spl(p, "Cardinal");
     if (spl.ok())
     {
-        p->addModel(modelCardinalBlank);
         p->addModel(modelHostAudio2);
         p->addModel(modelHostAudio8);
         p->addModel(modelHostCV);
@@ -184,10 +184,12 @@ static void initStatic__Cardinal()
         spl.removeModule("SassyScope");
        #endif
 
-        // retirés de la build réduite : ils tirent Carla, aubio ou RTNeural
+        // retirés de la build réduite : ils tirent Carla, aubio ou RTNeural ;
+        // Blank dessine Miku.png (CC BY-NC 3.0), qui n'est pas livré
         spl.removeModule("AIDA-X");
         spl.removeModule("AudioFile");
         spl.removeModule("AudioToCVPitch");
+        spl.removeModule("Blank");
         spl.removeModule("Carla");
         spl.removeModule("ExpanderInputMIDI");
         spl.removeModule("ExpanderOutputMIDI");

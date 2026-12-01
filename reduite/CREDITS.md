@@ -14,10 +14,11 @@ La build réduite (voir `LISEZMOI.md`) embarque l'art et les polices ci-dessous.
 
 ## Art et polices sous licence libre
 
-- **Panneaux et images du plugin Cardinal** (`plugins/Cardinal/res/`) : CC0-1.0 d'après `docs/LICENSES.md`. `Miku.png` (CC BY-NC 3.0) n'est pas embarqué.
+- **Panneaux du plugin Cardinal** (`plugins/Cardinal/res/`, ceux des modules construits) : CC0-1.0 d'après `docs/LICENSES.md`. `Miku.png` (CC BY-NC 3.0) n'est pas embarqué, et Blank, qui le dessine, est retiré.
 - **Panneaux de Valley** (`plugins/ValleyAudio/res/*.svg`) : GPL-3.0-or-later, comme le code ([ValleyRackFree#73](https://github.com/ValleyAudio/ValleyRackFree/issues/73)). Copyright © 2020 Valley Audio Soft, Dale Johnson.
-- **Polices de Rack** (`src/Rack/res/fonts/`) : DejaVu Sans (licence Bitstream Vera, © Bitstream ; modifications DejaVu dans le domaine public), DSEG7 (SIL OFL 1.1, © 2017 keshikan), Nunito (SIL OFL 1.1, © 2011 Vernon Adams), Share Tech Mono (SIL OFL 1.1, © 2012 Carrois Type Design, Ralph du Carrois). Les textes de licence sont à côté des polices, dans le même dossier.
+- **Polices de Rack** (`src/Rack/res/fonts/`) : DejaVu Sans (licence Bitstream Vera, © Bitstream ; modifications DejaVu dans le domaine public), DSEG7 (SIL OFL 1.1, © 2017 keshikan), Nunito (SIL OFL 1.1, © 2011 Vernon Adams), Share Tech Mono (SIL OFL 1.1, © 2012 Carrois Type Design, Ralph du Carrois). Les textes de licence sont à côté des polices, dans le même dossier, et dans `licences/` de chaque livraison.
 - **Polices de Valley** : DSEG14 Classic (SIL OFL 1.1, © keshikan), Share Tech Mono (SIL OFL 1.1, © Carrois Type Design).
+- **Police Segment14 d'Audible Instruments** (`plugins/AudibleInstruments/res/hdad-segment14-1.002/Segment14.ttf`, HDAD) : SIL OFL 1.1 ; le texte de la licence est à côté (`OFL.txt`), et dans `licences/` de chaque livraison.
 
 ## Code
 

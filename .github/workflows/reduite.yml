@@ -56,14 +56,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Préparer les sources (sous-modules utiles, correctifs de Fundamental)
-        run: ./reduite/preparer.sh
-
       - name: Outils (apt)
         run: |
           sudo apt-get update -qq
           sudo apt-get install -yqq brotli gperf meson time
           sudo apt-get clean
+
+      - name: Préparer les sources (sous-modules utiles, correctifs de Fundamental)
+        run: ./reduite/mesurer.sh "préparation des sources" ./reduite/preparer.sh
 
       - name: Clé du cache
         id: cle
@@ -105,7 +105,11 @@ jobs:
         run: |
           if [ "${{ matrix.variante }}" = "nosimd" ]; then export PAWPAW_NOSIMD=1; fi
           source deps/PawPaw/local.env wasm
-          ./reduite/livrer.sh web ${{ matrix.variante }}
+          ./reduite/mesurer.sh "livraison" ./reduite/livrer.sh web ${{ matrix.variante }}
+
+      - name: Mesures des étapes dans la livraison
+        shell: bash
+        run: ./reduite/resumer-etapes.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -135,7 +139,7 @@ jobs:
           xcodebuild -version
 
       - name: Préparer les sources (sous-modules utiles, correctifs de Fundamental)
-        run: ./reduite/preparer.sh
+        run: ./reduite/mesurer.sh "préparation des sources" ./reduite/preparer.sh
 
       - name: Outils (Homebrew, comme l'amont)
         run: |
@@ -150,16 +154,6 @@ jobs:
           if ! command -v shasum5.30 >/dev/null; then
             ln -sf "$(command -v shasum)" "${HOME}/outils-reduite/shasum5.30"
           fi
-          # Reproductibilité : dpf/dgl/Makefile met l'heure de la construction
-          # (date +%s) dans le nom des classes Objective-C de pugl
-          # (DISTRHO_MACOS_NAMESPACE_TIME), pour que deux plugins DPF chargés
-          # dans un même hôte ne se gênent pas. L'application autonome n'en a
-          # pas besoin : « date +%s » rend ici une heure fixe, celle du commit
-          # de l'étiquette 26.02 ; tout autre appel de date passe à /bin/date.
-          printf '%s\n' '#!/bin/bash' \
-            'if [ "$#" -eq 1 ] && [ "$1" = "+%s" ]; then echo 1772283720; else exec /bin/date "$@"; fi' \
-            > "${HOME}/outils-reduite/date"
-          chmod +x "${HOME}/outils-reduite/date"
           echo "${HOME}/outils-reduite" >> "${GITHUB_PATH}"
 
       - name: Clé du cache
@@ -191,13 +185,32 @@ jobs:
         shell: bash
         run: |
           source deps/PawPaw/local.env macos-universal-10.15
+          # Reproductibilité : dpf/dgl/Makefile met l'heure de la construction
+          # (date +%s) dans le nom des classes Objective-C de pugl
+          # (DISTRHO_MACOS_NAMESPACE_TIME), pour que deux plugins DPF chargés
+          # dans un même hôte ne se gênent pas. L'application autonome n'en a
+          # pas besoin : dans cette étape seulement (PATH exporté ici, pas
+          # dans GITHUB_PATH, donc ni PawPaw ni la livraison n'en voient
+          # rien), « date +%s » rend une heure fixe, celle du commit de
+          # l'étiquette 26.02 ; tout autre appel de date passe à /bin/date.
+          mkdir -p "${HOME}/outils-reduite-heure"
+          printf '%s\n' '#!/bin/bash' \
+            'if [ "$#" -eq 1 ] && [ "$1" = "+%s" ]; then echo 1772283720; else exec /bin/date "$@"; fi' \
+            > "${HOME}/outils-reduite-heure/date"
+          chmod +x "${HOME}/outils-reduite-heure/date"
+          export PATH="${HOME}/outils-reduite-heure:${PATH}"
+          test "$(date +%s)" = 1772283720
           make features
           ./reduite/mesurer.sh "construction de Cardinal (make native)" \
             make NOOPT=true CIBUILD=true -j "$(sysctl -n hw.logicalcpu)" native
 
       - name: Livrer (application autonome, signature ad hoc, poids, empreintes, manifeste)
         shell: bash
-        run: ./reduite/livrer.sh mac universel
+        run: ./reduite/mesurer.sh "livraison" ./reduite/livrer.sh mac universel
+
+      - name: Mesures des étapes dans la livraison
+        shell: bash
+        run: ./reduite/resumer-etapes.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

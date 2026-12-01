@@ -226,9 +226,8 @@ PLUGIN_FILES = plugins-reduced.cpp
 # --------------------------------------------------------------
 # Cardinal (built-in), sans les modules qui tirent Carla, aubio ou RTNeural
 # (AIDA-X, AudioFile, AudioToCVPitch, Carla, ExpanderInputMIDI,
-# ExpanderOutputMIDI, Ildaeil)
+# ExpanderOutputMIDI, Ildaeil), ni Blank (il dessine Miku.png, CC BY-NC 3.0)
 
-PLUGIN_FILES += Cardinal/src/Blank.cpp
 PLUGIN_FILES += Cardinal/src/HostAudio.cpp
 PLUGIN_FILES += Cardinal/src/HostCV.cpp
 PLUGIN_FILES += Cardinal/src/HostMIDI.cpp
@@ -585,10 +584,13 @@ clean:
 
 PLUGIN_LIST = Cardinal Fundamental AudibleInstruments ValleyAudio
 
-# Panneaux des modules retirés du plugin Cardinal, et Miku.png (CC BY-NC)
+# Panneaux des modules retirés du plugin Cardinal. Miku.png (CC BY-NC 3.0),
+# dans Cardinal/res/Miku/, n'est pris par aucun motif de RESOURCE_FILES
+# (seulement Cardinal/res/*.png) : il n'est pas livré, d'où Blank retiré.
 UNWANTED_FILES  = Cardinal/res/AIDA-X.svg
 UNWANTED_FILES += Cardinal/res/AudioFile.svg
 UNWANTED_FILES += Cardinal/res/AudioToCVPitch.svg
+UNWANTED_FILES += Cardinal/res/Blank.svg
 UNWANTED_FILES += Cardinal/res/Carla.svg
 UNWANTED_FILES += Cardinal/res/ExpanderMIDI.svg
 UNWANTED_FILES += Cardinal/res/Ildaeil.svg

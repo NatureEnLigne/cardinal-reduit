@@ -5,12 +5,14 @@
 #   ./reduite/livrer.sh web nosimd     bin/CardinalNative.* -> livraison/CardinalNative-nosimd.*
 #   ./reduite/livrer.sh mac universel  bin/CardinalNative.app autonome, signée ad hoc, zippée
 #
-# Dans livraison/ : les fichiers livrés, leur poids brut et brotli
-# (tailles.tsv), leurs empreintes (SHA256SUMS), le temps et la mémoire de
-# chaque étape (etapes.tsv, écrit par reduite/mesurer.sh), la liste des
-# fichiers embarqués (contenu.txt) et le manifeste (MANIFESTE.txt : commits,
-# versions d'Emscripten, du runner, de Xcode). Un fichier attendu qui manque
-# fait échouer le script, donc le job.
+# Dans livraison/ : les fichiers livrés, les textes de licence et les crédits
+# (LICENSE, CREDITS.md, LISEZMOI.md, licences/), leur poids brut et brotli
+# (tailles.tsv), leurs empreintes (SHA256SUMS), la liste des fichiers
+# embarqués (contenu.txt) et le manifeste (MANIFESTE.txt : commits, versions
+# d'Emscripten, du runner, de Xcode). Le temps et la mémoire de chaque étape
+# (etapes.tsv, reduite/mesurer.sh) y sont copiés par le workflow, après ce
+# script, pour que livrer.sh lui-même soit mesuré. Un fichier attendu qui
+# manque fait échouer le script, donc le job.
 
 set -euo pipefail
 
@@ -113,10 +115,20 @@ mac)
     ;;
 esac
 
-# Les mesures des étapes (reduite/mesurer.sh).
-if [ -s mesures/etapes.tsv ]; then
-    cp mesures/etapes.tsv "${sortie}/etapes.tsv"
-fi
+# Les textes de licence et les crédits, que l'amont joint à ses paquets : la
+# licence de Cardinal, nos crédits et notre lisez-moi, les licences des polices
+# embarquées (Rack, Segment14 d'Audible Instruments ; Valley n'en livre pas
+# dans son dépôt) et celles des plugins, qui disent la licence de leur art.
+cp LICENSE "${sortie}/LICENSE"
+cp reduite/CREDITS.md reduite/LISEZMOI.md "${sortie}/"
+mkdir -p "${sortie}/licences/polices-de-Rack"
+cp src/Rack/res/fonts/*.txt "${sortie}/licences/polices-de-Rack/"
+cp plugins/AudibleInstruments/res/hdad-segment14-1.002/OFL.txt "${sortie}/licences/Segment14-AudibleInstruments-OFL.txt"
+cp src/Rack/LICENSE.md "${sortie}/licences/Rack-LICENSE.md"
+cp plugins/Fundamental/LICENSE.md "${sortie}/licences/Fundamental-LICENSE.md"
+cp plugins/AudibleInstruments/LICENSE.md "${sortie}/licences/AudibleInstruments-LICENSE.md"
+cp plugins/ValleyAudio/LICENSE.md "${sortie}/licences/ValleyAudio-LICENSE.md"
+test "$(ls "${sortie}/licences/polices-de-Rack" | wc -l | tr -d ' ')" -ge 4
 
 # Poids brut et brotli de chaque fichier livré (pour le Mac : le zip et
 # l'application dépliée ; brotli de l'application = brotli de chaque fichier).
@@ -153,6 +165,8 @@ fi
         empreinte CardinalNative-macOS-universel.zip
         (cd "${RACINE}/bin" && find CardinalNative.app -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256)
     fi
+    empreinte LICENSE CREDITS.md LISEZMOI.md
+    find licences -type f | LC_ALL=C sort | while read -r f; do empreinte "${f}"; done
 ) > "${sortie}/SHA256SUMS"
 
 # Le manifeste : de quoi refaire cette construction, et ce qui n'est pas épinglé.
@@ -196,12 +210,6 @@ fi
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     {
         echo "## ${cible} ${variante}"
-        echo
-        echo "| Étape | Secondes | Mémoire max (Mo) | Code |"
-        echo "|---|---|---|---|"
-        if [ -s "${sortie}/etapes.tsv" ]; then
-            tail -n +2 "${sortie}/etapes.tsv" | awk -F'\t' '{m = ($3 ~ /^[0-9]+$/) ? sprintf("%.0f", $3 / 1048576) : $3; printf "| %s | %s | %s | %s |\n", $1, $2, m, $4}'
-        fi
         echo
         echo "| Fichier | Octets bruts | Octets brotli |"
         echo "|---|---|---|"

@@ -2,7 +2,8 @@ Fundamental 2.6.4 dans Cardinal : tampons alignés pour pffft dans
 Wavetable::interpolate, comme le commit 634350a du fork 2.1.0 de Cardinal
 (« Align buffers given to pffft »). new float[] ne garantit pas
 l'alignement que pffft exige (16 octets) ; pffft_aligned_malloc le garantit.
-Les tampons d'entrée sont remis à zéro comme le faisait new float[]().
+outF est remis à zéro comme le faisait new float[]() dans la 2.6.4 ; inF l'est
+aussi, par précaution, comme dans le fork 2.1.0 (in est rempli avant usage).
 Appliqué par reduite/preparer.sh après 0001, sur VCVRack/Fundamental e0ade9a.
 
 diff --git a/src/Wavetable.hpp b/src/Wavetable.hpp
