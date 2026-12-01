@@ -139,6 +139,15 @@ jobs:
           brew uninstall --force --ignore-dependencies cmake
           ./deps/PawPaw/.github/workflows/bootstrap-deps.sh macos-universal-10.15
           brew install brotli
+          # En CI, deps/Makefile appelle « shasum5.30 » (le Perl des images
+          # macos-14 de l'amont) pour vérifier les archives de Rack ; les
+          # images macos-15 ne l'ont plus. Un lien vers shasum, sans toucher à
+          # Cardinal : la vérification des empreintes reste la même.
+          if ! command -v shasum5.30 >/dev/null; then
+            mkdir -p "${HOME}/outils-reduite"
+            ln -sf "$(command -v shasum)" "${HOME}/outils-reduite/shasum5.30"
+            echo "${HOME}/outils-reduite" >> "${GITHUB_PATH}"
+          fi
 
       - name: Clé du cache
         id: cle
