@@ -1,0 +1,172 @@
+# La build réduite de Cardinal : web simd, web nosimd et application Mac
+# universelle (Apple Silicon et Intel). Voir reduite/LISEZMOI.md.
+#
+# Chaque job construit ses dépendances (PawPaw) puis Cardinal dans le même
+# passage : le cache n'est qu'un raccourci, jamais une condition. Une étape
+# qui échoue fait échouer le job ; aucune n'est sautée en silence.
+
+name: reduite
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [reduite]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reduite-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CACHE_VERSION: 1
+  CIBUILD: true
+  DEBIAN_FRONTEND: noninteractive
+  PAWPAW_CI: 1
+  PAWPAW_FAST_MATH: 1
+  PAWPAW_SKIP_GLIB: 1
+  PAWPAW_SKIP_LTO: 1
+  PAWPAW_SKIP_LV2: 1
+  PAWPAW_SKIP_OPENSSL: 1
+  PAWPAW_SKIP_SAMPLERATE: 1
+  PAWPAW_SKIP_TESTS: 1
+
+jobs:
+  web:
+    name: web (${{ matrix.variante }})
+    strategy:
+      fail-fast: false
+      matrix:
+        variante: [simd, nosimd]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Préparer les sources (sous-modules utiles, correctifs de Fundamental)
+        run: ./reduite/preparer.sh
+
+      - name: Outils (apt)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -yqq brotli gperf meson time
+          sudo apt-get clean
+
+      - name: Clé du cache
+        id: cle
+        run: echo "cle=reduite-web-${{ matrix.variante }}-v${CACHE_VERSION}-pawpaw-$(git rev-parse HEAD:deps/PawPaw)" >> "${GITHUB_OUTPUT}"
+
+      - name: Cache des dépendances (lecture)
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/PawPawBuilds
+          key: ${{ steps.cle.outputs.cle }}
+
+      - name: Dépendances (PawPaw, Emscripten)
+        shell: bash
+        run: |
+          if [ "${{ matrix.variante }}" = "nosimd" ]; then export PAWPAW_NOSIMD=1; fi
+          ./reduite/mesurer.sh "dépendances PawPaw (cache ${{ steps.cache.outputs.cache-hit == 'true' && 'chaud' || 'froid' }})" \
+            ./deps/PawPaw/bootstrap-cardinal.sh wasm
+          ./deps/PawPaw/.cleanup.sh wasm
+
+      - name: Cache des dépendances (écriture, aussitôt)
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/PawPawBuilds
+          key: ${{ steps.cle.outputs.cle }}
+
+      - name: Construire Cardinal
+        shell: bash
+        run: |
+          if [ "${{ matrix.variante }}" = "nosimd" ]; then export PAWPAW_NOSIMD=1; NOSIMD=true; else NOSIMD=false; fi
+          source deps/PawPaw/local.env wasm
+          make features
+          ./reduite/mesurer.sh "construction de Cardinal (make native)" \
+            make HAVE_LIBLO=false NOOPT=true CIBUILD=true NOSIMD=${NOSIMD} -j "$(nproc)" native
+
+      - name: Livrer (poids, empreintes, manifeste)
+        shell: bash
+        run: |
+          if [ "${{ matrix.variante }}" = "nosimd" ]; then export PAWPAW_NOSIMD=1; fi
+          source deps/PawPaw/local.env wasm
+          ./reduite/livrer.sh web ${{ matrix.variante }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cardinal-reduit-web-${{ matrix.variante }}
+          path: livraison/
+          retention-days: 30
+          if-no-files-found: error
+
+  mac:
+    name: Mac universel
+    runs-on: macos-14
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Xcode épinglé
+        run: |
+          sudo xcode-select -s /Applications/Xcode_16.4.app
+          xcodebuild -version
+
+      - name: Préparer les sources (sous-modules utiles, correctifs de Fundamental)
+        run: ./reduite/preparer.sh
+
+      - name: Outils (Homebrew, comme l'amont)
+        run: |
+          brew uninstall --force --ignore-dependencies cmake
+          ./deps/PawPaw/.github/workflows/bootstrap-deps.sh macos-universal-10.15
+          brew install brotli
+
+      - name: Clé du cache
+        id: cle
+        run: echo "cle=reduite-mac-universel-v${CACHE_VERSION}-pawpaw-$(git rev-parse HEAD:deps/PawPaw)" >> "${GITHUB_OUTPUT}"
+
+      - name: Cache des dépendances (lecture)
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/PawPawBuilds
+          key: ${{ steps.cle.outputs.cle }}
+
+      - name: Dépendances (PawPaw)
+        shell: bash
+        run: |
+          ./reduite/mesurer.sh "dépendances PawPaw (cache ${{ steps.cache.outputs.cache-hit == 'true' && 'chaud' || 'froid' }})" \
+            ./deps/PawPaw/bootstrap-cardinal.sh macos-universal-10.15
+          ./deps/PawPaw/.cleanup.sh macos-universal-10.15
+
+      - name: Cache des dépendances (écriture, aussitôt)
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/PawPawBuilds
+          key: ${{ steps.cle.outputs.cle }}
+
+      - name: Construire Cardinal
+        shell: bash
+        run: |
+          source deps/PawPaw/local.env macos-universal-10.15
+          make features
+          ./reduite/mesurer.sh "construction de Cardinal (make native)" \
+            make NOOPT=true CIBUILD=true -j "$(sysctl -n hw.logicalcpu)" native
+
+      - name: Livrer (application autonome, signature ad hoc, poids, empreintes, manifeste)
+        shell: bash
+        run: ./reduite/livrer.sh mac universel
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cardinal-reduit-mac-universel
+          path: livraison/
+          retention-days: 30
+          if-no-files-found: error
