@@ -9,6 +9,12 @@ name: reduite
 
 on:
   workflow_dispatch:
+    inputs:
+      cibles:
+        description: "Ce qu'on construit : web, mac, ou web,mac"
+        required: false
+        default: "web,mac"
+        type: string
   push:
     branches: [reduite]
 
@@ -35,6 +41,7 @@ env:
 jobs:
   web:
     name: web (${{ matrix.variante }})
+    if: github.event_name != 'workflow_dispatch' || contains(inputs.cibles, 'web')
     strategy:
       fail-fast: false
       matrix:
@@ -106,9 +113,13 @@ jobs:
 
   mac:
     name: Mac universel
+    if: github.event_name != 'workflow_dispatch' || contains(inputs.cibles, 'mac')
     # macos-14 refusé pour ce dépôt le 1er déc. 2026 (« The configuration
-    # 'macos-14-arm64-us-default' is not supported ») : macos-15, Xcode épinglé.
-    runs-on: macos-15
+    # 'macos-14-arm64-us-default' is not supported »), puis macos-15 (arm64)
+    # jamais attribué (« not acquired by Runner of type hosted », capacité des
+    # Mac arm64) : le runner Intel. PawPaw construit l'universel (Intel et
+    # Apple Silicon) depuis n'importe quel Mac.
+    runs-on: macos-15-intel
     timeout-minutes: 330
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
