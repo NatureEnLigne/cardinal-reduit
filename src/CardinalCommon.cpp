@@ -543,7 +543,8 @@ Initializer::Initializer(const CardinalBasePlugin* const plugin, const CardinalB
     settings::browserZoom = -1.f;
     settings::invertZoom = false;
     settings::squeezeModules = true;
-    settings::preferDarkPanels = true;
+    // build réduite : les défauts de Rack 2.6.6, panneaux clairs et menus sombres
+    settings::preferDarkPanels = false;
     settings::uiTheme = "dark";
 
     // runtime behaviour
@@ -780,8 +781,9 @@ void Initializer::loadSettings(const bool isRealInstance)
         rack::ui::refreshTheme();
     }
 
-    // reload dark/light mode as necessary
-    switchDarkMode(settings::uiTheme == "dark");
+    // reload dark/light mode as necessary (build réduite : les panneaux suivent
+    // preferDarkPanels, plus le thème de l'interface)
+    switchDarkMode(settings::preferDarkPanels);
 }
 
 #ifdef HAVE_LIBLO

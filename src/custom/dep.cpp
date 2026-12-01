@@ -350,7 +350,7 @@ enum LightMode {
     kModeExtratone,
     kModeFehlerFabrik,
     kModeForsitan,
-    kModeFundamental,
+    // build réduite : Fundamental 2.6.4 n'est plus recoloré, il a ses propres panneaux
     kModeGoodSheperd,
     kModeH4n4,
     kModeHamptonHarmonics,
@@ -483,35 +483,6 @@ static const struct {
     { kModeForsitan, "/forsitan-modulare/res/interea.svg" },
     { kModeForsitan, "/forsitan-modulare/res/palette.svg" },
     { kModeForsitan, "/forsitan-modulare/res/pavo.svg" },
-    // GPLv3+
-    { kModeFundamental, "/Fundamental/res/8vert.svg" },
-    { kModeFundamental, "/Fundamental/res/ADSR.svg" },
-    { kModeFundamental, "/Fundamental/res/Delay.svg" },
-    { kModeFundamental, "/Fundamental/res/LFO.svg" },
-    { kModeFundamental, "/Fundamental/res/Merge.svg" },
-    { kModeFundamental, "/Fundamental/res/MidSide.svg" },
-    { kModeFundamental, "/Fundamental/res/Mixer.svg" },
-    { kModeFundamental, "/Fundamental/res/Mutes.svg" },
-    { kModeFundamental, "/Fundamental/res/Noise.svg" },
-    { kModeFundamental, "/Fundamental/res/Octave.svg" },
-    { kModeFundamental, "/Fundamental/res/Pulses.svg" },
-    { kModeFundamental, "/Fundamental/res/Quantizer.svg" },
-    { kModeFundamental, "/Fundamental/res/Random.svg" },
-    { kModeFundamental, "/Fundamental/res/SEQ3.svg" },
-    { kModeFundamental, "/Fundamental/res/Scope.svg" },
-    { kModeFundamental, "/Fundamental/res/SequentialSwitch1.svg" },
-    { kModeFundamental, "/Fundamental/res/SequentialSwitch2.svg" },
-    { kModeFundamental, "/Fundamental/res/Split.svg" },
-    { kModeFundamental, "/Fundamental/res/Sum.svg" },
-    { kModeFundamental, "/Fundamental/res/VCA-1.svg" },
-    { kModeFundamental, "/Fundamental/res/VCA.svg" },
-    { kModeFundamental, "/Fundamental/res/VCF.svg" },
-    { kModeFundamental, "/Fundamental/res/VCMixer.svg" },
-    { kModeFundamental, "/Fundamental/res/VCO.svg" },
-    { kModeFundamental, "/Fundamental/res/WTLFO.svg" },
-    { kModeFundamental, "/Fundamental/res/WTVCO.svg" },
-    { kModeFundamental, "/Fundamental/res/components/ADSR-bg.svg" },
-    { kModeFundamental, "/Fundamental/res/components/Scope-bg.svg" },
     // GPLv3+
     { kModeGoodSheperd, "/GoodSheperd/res/Holzschnabel.svg" },
     { kModeGoodSheperd, "/GoodSheperd/res/Hurdle.svg" },
@@ -876,10 +847,6 @@ bool invertPaintForLightMode(const LightMode mode, NSVGshape* const shape, NSVGp
     {
         switch (mode)
         {
-        case kModeFundamental:
-            paint.gradient->stops[0].color = 0xffffffff;
-            paint.gradient->stops[1].color = 0xffe6d6d6;
-            return true;
         default:
             for (int i=0; i<paint.gradient->nstops; ++i)
                 paint.gradient->stops[i].color = invertColor(paint.gradient->stops[i].color);
@@ -968,24 +935,6 @@ bool invertPaintForLightMode(const LightMode mode, NSVGshape* const shape, NSVGp
         case 0xff6a8800:
         case 0xff7cce00:
             return false;
-        }
-        break;
-    case kModeFundamental:
-        switch (paint.color)
-        {
-        case 0xc0000000:
-            paint.color = 0xe6000000;
-            return true;
-        case 0xff909092:
-            paint.color = 0xff000000;
-            return true;
-        case 0xff000000:
-            if (shape->opacity == 0.5f)
-            {
-                shape->opacity = 0.9f;
-                return false;
-            }
-            break;
         }
         break;
     case kModeGoodSheperd:
@@ -1430,7 +1379,8 @@ void switchDarkMode(const bool darkMode)
 {
    #ifndef HEADLESS
     settings::preferDarkPanels = darkMode;
-    settings::uiTheme = darkMode ? "dark" : "light";
+    // build réduite : comme dans Rack 2.6, le thème de l'interface (menus) ne
+    // suit plus les panneaux ; il reste celui des réglages ("dark" par défaut)
     ui::refreshTheme();
     plugin::updateStaticPluginsDarkMode();
 
