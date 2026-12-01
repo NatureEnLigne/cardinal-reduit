@@ -146,11 +146,21 @@ jobs:
           # macos-14 de l'amont) pour vérifier les archives de Rack ; les
           # images macos-15 ne l'ont plus. Un lien vers shasum, sans toucher à
           # Cardinal : la vérification des empreintes reste la même.
+          mkdir -p "${HOME}/outils-reduite"
           if ! command -v shasum5.30 >/dev/null; then
-            mkdir -p "${HOME}/outils-reduite"
             ln -sf "$(command -v shasum)" "${HOME}/outils-reduite/shasum5.30"
-            echo "${HOME}/outils-reduite" >> "${GITHUB_PATH}"
           fi
+          # Reproductibilité : dpf/dgl/Makefile met l'heure de la construction
+          # (date +%s) dans le nom des classes Objective-C de pugl
+          # (DISTRHO_MACOS_NAMESPACE_TIME), pour que deux plugins DPF chargés
+          # dans un même hôte ne se gênent pas. L'application autonome n'en a
+          # pas besoin : « date +%s » rend ici une heure fixe, celle du commit
+          # de l'étiquette 26.02 ; tout autre appel de date passe à /bin/date.
+          printf '%s\n' '#!/bin/bash' \
+            'if [ "$#" -eq 1 ] && [ "$1" = "+%s" ]; then echo 1772283720; else exec /bin/date "$@"; fi' \
+            > "${HOME}/outils-reduite/date"
+          chmod +x "${HOME}/outils-reduite/date"
+          echo "${HOME}/outils-reduite" >> "${GITHUB_PATH}"
 
       - name: Clé du cache
         id: cle
