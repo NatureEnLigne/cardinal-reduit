@@ -24,34 +24,7 @@ CARDINAL_VARIANT = synth
 endif
 
 # --------------------------------------------------------------
-# Carla stuff
-
-ifneq ($(CARDINAL_VARIANT),mini)
-ifneq ($(STATIC_BUILD),true)
-
-STATIC_PLUGIN_TARGET = true
-include ../../carla/source/Makefile.deps.mk
-
-CARLA_BUILD_DIR = ../../carla/build
-ifeq ($(DEBUG),true)
-CARLA_BUILD_TYPE = Debug
-else
-CARLA_BUILD_TYPE = Release
-endif
-CARLA_EXTRA_LIBS  = $(CARLA_BUILD_DIR)/plugin/$(CARLA_BUILD_TYPE)/carla-host-plugin.cpp.o
-CARLA_EXTRA_LIBS += $(CARLA_BUILD_DIR)/modules/$(CARLA_BUILD_TYPE)/carla_engine_plugin.a
-CARLA_EXTRA_LIBS += $(CARLA_BUILD_DIR)/modules/$(CARLA_BUILD_TYPE)/carla_plugin.a
-CARLA_EXTRA_LIBS += $(CARLA_BUILD_DIR)/modules/$(CARLA_BUILD_TYPE)/native-plugins.a
-CARLA_EXTRA_LIBS += $(CARLA_BUILD_DIR)/modules/$(CARLA_BUILD_TYPE)/audio_decoder.a
-CARLA_EXTRA_LIBS += $(CARLA_BUILD_DIR)/modules/$(CARLA_BUILD_TYPE)/jackbridge.min.a
-CARLA_EXTRA_LIBS += $(CARLA_BUILD_DIR)/modules/$(CARLA_BUILD_TYPE)/lilv.a
-CARLA_EXTRA_LIBS += $(CARLA_BUILD_DIR)/modules/$(CARLA_BUILD_TYPE)/rtmempool.a
-CARLA_EXTRA_LIBS += $(CARLA_BUILD_DIR)/modules/$(CARLA_BUILD_TYPE)/water.a
-CARLA_EXTRA_LIBS += $(CARLA_BUILD_DIR)/modules/$(CARLA_BUILD_TYPE)/ysfx.a
-CARLA_EXTRA_LIBS += $(CARLA_BUILD_DIR)/modules/$(CARLA_BUILD_TYPE)/zita-resampler.a
-
-endif # STATIC_BUILD
-endif # CARDINAL_VARIANT mini
+# Carla stuff : aucun dans la build réduite (voir reduite/LISEZMOI.md)
 
 # --------------------------------------------------------------
 # Import base definitions
@@ -126,32 +99,10 @@ RACK_EXTRA_LIBS += ../rack$(TARGET_SUFFIX).a
 endif
 
 # --------------------------------------------------------------
-# surgext libraries
-
-SURGE_DEP_PATH = $(abspath ../../deps/surge-build)
-RACK_EXTRA_LIBS += $(SURGE_DEP_PATH)/src/common/libsurge-common.a
-RACK_EXTRA_LIBS += $(SURGE_DEP_PATH)/src/common/libjuce_dsp_rack_sub.a
-RACK_EXTRA_LIBS += $(SURGE_DEP_PATH)/libs/airwindows/libairwindows.a
-RACK_EXTRA_LIBS += $(SURGE_DEP_PATH)/libs/eurorack/libeurorack.a
-ifeq ($(DEBUG),true)
-RACK_EXTRA_LIBS += $(SURGE_DEP_PATH)/libs/fmt/libfmtd.a
-else
-RACK_EXTRA_LIBS += $(SURGE_DEP_PATH)/libs/fmt/libfmt.a
-endif
-RACK_EXTRA_LIBS += $(SURGE_DEP_PATH)/libs/sqlite-3.23.3/libsqlite.a
-RACK_EXTRA_LIBS += $(SURGE_DEP_PATH)/libs/sst/sst-plugininfra/libsst-plugininfra.a
-ifneq ($(MACOS)$(WINDOWS),true)
-RACK_EXTRA_LIBS += $(SURGE_DEP_PATH)/libs/sst/sst-plugininfra/libs/filesystem/libfilesystem.a
-endif
-RACK_EXTRA_LIBS += $(SURGE_DEP_PATH)/libs/sst/sst-plugininfra/libs/strnatcmp/libstrnatcmp.a
-RACK_EXTRA_LIBS += $(SURGE_DEP_PATH)/libs/sst/sst-plugininfra/libs/tinyxml/libtinyxml.a
+# surgext libraries : aucune dans la build réduite
 
 # --------------------------------------------------------------
-# Extra libraries to link against
-
-ifneq ($(CARDINAL_VARIANT),mini)
-RACK_EXTRA_LIBS += $(DEP_LIB_PATH)/libquickjs.a
-endif
+# Extra libraries to link against (ni QuickJS, ni aubio : build réduite)
 
 ifneq ($(SYSDEPS),true)
 RACK_EXTRA_LIBS += $(DEP_LIB_PATH)/libjansson.a
@@ -176,14 +127,6 @@ endif
 
 EXTRA_DSP_DEPENDENCIES = $(RACK_EXTRA_LIBS) $(CARLA_EXTRA_LIBS)
 EXTRA_DSP_LIBS = $(RACK_EXTRA_LIBS) $(CARLA_EXTRA_LIBS) $(STATIC_CARLA_PLUGIN_LIBS)
-
-ifneq ($(CARDINAL_VARIANT),mini)
-ifeq ($(shell $(PKG_CONFIG) --exists fftw3f && echo true),true)
-EXTRA_DSP_DEPENDENCIES += ../../deps/aubio/libaubio.a
-EXTRA_DSP_LIBS += ../../deps/aubio/libaubio.a
-EXTRA_DSP_LIBS += $(filter-out -lpthread,$(shell $(PKG_CONFIG) --libs fftw3f))
-endif
-endif
 
 ifeq ($(MACOS),true)
 EXTRA_DSP_LIBS += -framework Accelerate -framework AppKit -framework AudioToolbox
@@ -313,29 +256,8 @@ JACK_LIBS += -sEXPORTED_RUNTIME_METHODS=IDBFS,FS,cwrap
 endif
 
 # find . -type l | grep -v svg | grep -v ttf | grep -v art | grep -v json | grep -v png | grep -v otf | sort
+# build réduite : seul Fundamental a un dossier lié (ses presets)
 SYMLINKED_DIRS_RESOURCES  = Fundamental/presets
-ifneq ($(CARDINAL_VARIANT),mini)
-SYMLINKED_DIRS_RESOURCES += BaconPlugs/res/midi/chopin
-SYMLINKED_DIRS_RESOURCES += BaconPlugs/res/midi/debussy
-SYMLINKED_DIRS_RESOURCES += BaconPlugs/res/midi/goldberg
-SYMLINKED_DIRS_RESOURCES += cf/playeroscs
-SYMLINKED_DIRS_RESOURCES += DHE-Modules/svg
-SYMLINKED_DIRS_RESOURCES += GrandeModular/presets
-SYMLINKED_DIRS_RESOURCES += LyraeModules/presets
-SYMLINKED_DIRS_RESOURCES += Meander/res
-SYMLINKED_DIRS_RESOURCES += MindMeldModular/presets
-SYMLINKED_DIRS_RESOURCES += MindMeldModular/res/ShapeMaster/CommunityPresets
-SYMLINKED_DIRS_RESOURCES += MindMeldModular/res/ShapeMaster/CommunityShapes
-SYMLINKED_DIRS_RESOURCES += MindMeldModular/res/ShapeMaster/MindMeldPresets
-SYMLINKED_DIRS_RESOURCES += MindMeldModular/res/ShapeMaster/MindMeldShapes
-SYMLINKED_DIRS_RESOURCES += Mog/res
-SYMLINKED_DIRS_RESOURCES += nonlinearcircuits/res
-SYMLINKED_DIRS_RESOURCES += Orbits/presets
-SYMLINKED_DIRS_RESOURCES += stoermelder-packone/presets
-SYMLINKED_DIRS_RESOURCES += surgext/build/surge-data/fx_presets
-SYMLINKED_DIRS_RESOURCES += surgext/build/surge-data/wavetables
-SYMLINKED_DIRS_RESOURCES += WSTD-Drums/res/samples
-endif
 
 ifeq ($(CARDINAL_VARIANT),mini)
 LINK_FLAGS += $(foreach d,$(SYMLINKED_DIRS_RESOURCES),--preload-file=../../bin/CardinalMini.lv2/resources/$(d)@/resources/$(d))

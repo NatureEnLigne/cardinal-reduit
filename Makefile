@@ -180,14 +180,10 @@ ifeq ($(CPU_X86_64),true)
 endif
 endif
 
+# build réduite : ni surge, ni QuickJS (AriaModules), ni aubio (AudioToCVPitch)
 deps:
-ifeq ($(SYSDEPS),true)
-	$(MAKE) quickjs surge -C deps
-else
+ifneq ($(SYSDEPS),true)
 	$(MAKE) all -C deps
-endif
-ifeq ($(HAVE_FFTW3F),true)
-	$(MAKE) all -C deps/aubio
 endif
 
 dgl:
@@ -223,7 +219,8 @@ endif
 jack: carla deps dgl plugins resources
 	$(MAKE) jack -C src $(CARLA_EXTRA_ARGS)
 
-native: carla deps dgl plugins resources
+# build réduite : sans Carla
+native: deps dgl plugins resources
 	$(MAKE) native -C src $(CARLA_EXTRA_ARGS)
 
 mini: carla deps dgl mini-plugins mini-resources

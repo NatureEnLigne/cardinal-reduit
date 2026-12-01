@@ -309,12 +309,8 @@ $(SURGE_DEP_PATH)/Makefile: $(SURGE_SRC_PATH)/CMakeLists.txt
 # --------------------------------------------------------------
 # Build targets
 
-ifneq ($(NOPLUGINS),true)
-TARGETS += $(SURGE_LIB)
-endif
-
+# build réduite : ni surge (surgext), ni QuickJS (AriaModules)
 TARGETS += $(RACK_DEP_PATH)/lib/libjansson.a
-TARGETS += $(RACK_DEP_PATH)/lib/libquickjs.a
 TARGETS += $(RACK_DEP_PATH)/lib/libsamplerate.a
 TARGETS += $(RACK_DEP_PATH)/lib/libspeexdsp.a
 
